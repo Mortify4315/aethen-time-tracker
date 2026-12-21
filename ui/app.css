@@ -47,7 +47,7 @@ input::placeholder{color:var(--mute);opacity:1}input:focus{outline:1.5px solid v
 .hari{display:block;width:100%;margin-top:12px;border-radius:5px}
 .pita{display:block;position:relative;height:16px;border-radius:4px;background:var(--rel);overflow:hidden}
 .pita i{position:absolute;top:0;bottom:0;min-width:3px;border-radius:4px;background:var(--lalu)}.pita i.kini{min-width:5px;background:var(--kini)}
-.ket{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:var(--mute);margin-top:7px;font-variant-numeric:tabular-nums}.ket b{color:var(--ink);font-weight:500}
+.ket{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:var(--mute);margin-top:7px;font-variant-numeric:tabular-nums}.ket b{color:var(--ink);font-weight:500}.ket .kanan{display:flex;align-items:center;gap:4px}#hari[aria-expanded=true] .panah{transform:rotate(180deg)}
 .info{display:block;margin-top:7px;font-size:12px;line-height:16px;color:var(--mute)}
 .error{color:var(--bad);font-size:12px;line-height:16px;margin-top:8px}
 
