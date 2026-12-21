@@ -79,7 +79,10 @@ jobs:
           cat ../app.log; pgrep -f 'MacOS/aethen-time-tracker'
           grep 'Connection refused' ../app.log # alamat dari config.json terbaca (state contoh tanpa alamat)
           if grep -i 'gagal' ../app.log; then exit 1; fi
-          grep 'jendela: terlihat Ok(true), fokus Ok(true)' ../app.log # kartunya tampil. Tangkapan layar tidak bisa membuktikannya: Actions tidak punya izin Screen Recording
+          # Kartunya tampil dan dapat fokus. Fokus datang belakangan (macOS mengaktifkan app secara async), jadi yang dicek kejadiannya.
+          # Tangkapan layar tidak bisa membuktikannya: Actions tidak punya izin Screen Recording.
+          grep 'jendela: terlihat Ok(true)' ../app.log
+          grep 'jendela: fokus true' ../app.log
       - uses: actions/upload-artifact@v7
         with: { name: mac, path: aethen-time-tracker-mac.zip, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
