@@ -7,6 +7,7 @@ mod idle;
 mod layer;
 mod popup;
 mod sheet;
+mod update;
 
 use crate::core::{Entry, Gap, Rejected, Res, State, Sync, Timer, MIN};
 use serde::Serialize;
@@ -377,6 +378,14 @@ fn ready(app: AppHandle, height: f64) {
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == update::PRINT_VERSION) {
+        println!("{}", update::VERSION);
+        return;
+    }
+    if args.iter().any(|a| a == update::AFTER_UPDATE) {
+        std::thread::sleep(Duration::from_secs(3)); // app lama masih menutup diri
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| popup::toggle(app, None)))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
@@ -389,11 +398,12 @@ fn main() {
             let toggle = MenuItem::with_id(app, "toggle", "Lanjut", false, None::<&str>)?;
             let stop = MenuItem::with_id(app, "stop", "Stop", false, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Keluar", true, None::<&str>)?;
+            let version = MenuItem::with_id(app, "versi", format!("Versi {}", update::VERSION), false, None::<&str>)?;
             let jambu = MenuItem::with_id(app, "jambu", "Jangan diklik", true, None::<&str>)?;
             let themes = core::THEMES.iter().map(|t| CheckMenuItem::with_id(app, format!("tema-{}", t.0), t.1, true, false, None::<&str>)).collect::<Result<Vec<_>, _>>()?;
             let theme = Submenu::with_items(app, "Tema", true, &[&themes[0], &themes[1], &themes[2]])?;
             let (line, line2) = (PredefinedMenuItem::separator(app)?, PredefinedMenuItem::separator(app)?);
-            let menu = Menu::with_items(app, &[&open, &toggle, &stop, &line, &theme, &jambu, &line2, &quit])?;
+            let menu = Menu::with_items(app, &[&open, &toggle, &stop, &line, &theme, &jambu, &line2, &version, &quit])?;
 
             let dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&dir)?;
@@ -445,6 +455,7 @@ fn main() {
 
             let h = app.handle().clone();
             idle::watch(move |from| check_activity(&h, Some(from)));
+            update::watch(app.handle().clone());
 
             // Angka di ikon ikut berganti tiap menit; aktivitas dicek tiap menit dan begitu laptop bangun.
             let h = app.handle().clone();

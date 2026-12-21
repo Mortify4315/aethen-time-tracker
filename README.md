@@ -38,6 +38,7 @@ Isi file config jangan pernah ditaruh di repo ini, di issue, atau di chat.
 - **Klik kiri** membuka timer. **Klik kanan** membuka menu: jeda, stop, dan ganti tema.
 - **Klik pita hari ini** untuk melihat rincian, menambah jam manual, atau membetulkan timer yang lupa di-stop.
 - **Nyala sendiri saat login**, diam di tray tanpa memulai timer. Kalau laptop sudah dipakai 10 menit tapi belum ada timer, muncul pengingat. Autostart bisa dimatikan di rincian: **Buka saat login**.
+- **Update sendiri.** Versi baru terpasang otomatis saat jendela timer tertutup, dan timer yang jalan tetap jalan. Versinya ada di menu klik kanan.
 
 ## Untuk agent
 
@@ -150,6 +151,5 @@ rm ~/.local/bin/aethen-time-tracker ~/.local/share/applications/com.aethenai.tim
 ## Yang belum ada
 
 - **Deteksi "nggak aktif" di Mac dan Windows.** Di sana baru laptop yang tidur yang ketahuan.
-- **Update otomatis.** Bilang "update" ke agent lo sambil kasih link repo ini.
 
 Mau mengubah kodenya? Mulai dari `AGENTS.md` di repo.
