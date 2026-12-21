@@ -37,6 +37,7 @@ Isi file config jangan pernah ditaruh di repo ini, di issue, atau di chat.
 
 - **Klik kiri** membuka timer. **Klik kanan** membuka menu: jeda, stop, dan ganti tema.
 - **Klik pita hari ini** untuk melihat rincian, menambah jam manual, atau membetulkan timer yang lupa di-stop.
+- **Nyala sendiri saat login**, diam di tray tanpa memulai timer. Kalau laptop sudah dipakai 10 menit tapi belum ada timer, muncul pengingat. Autostart bisa dimatikan di rincian: **Buka saat login**.
 
 ## Untuk agent
 
@@ -75,7 +76,7 @@ Ikonnya muncul di menu bar, kanan atas. App ini memang tidak tampil di Dock.
 # Cek
 pgrep -fl 'MacOS/aethen-time-tracker'
 
-# Hapus app, config dan data tetap ada
+# Hapus app (matikan dulu "Buka saat login" di app). Config dan data tetap ada.
 pkill -f 'MacOS/aethen-time-tracker'; rm -rf ~/Applications/"Aethen Time Tracker.app"
 ```
 
@@ -106,7 +107,7 @@ Windows biasanya menyembunyikan ikon baru di balik panah `^` dekat jam. Minta us
 # Cek
 Get-Process aethen-time-tracker
 
-# Hapus app, config dan data tetap ada
+# Hapus app (matikan dulu "Buka saat login" di app). Config dan data tetap ada.
 Stop-Process -Name aethen-time-tracker
 Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\Aethen Time Tracker"
 Remove-Item "$([Environment]::GetFolderPath('Programs'))\Aethen Time Tracker.lnk"
@@ -138,7 +139,7 @@ Script memasang `webkit2gtk4.1`, `gtk3`, dan `gtk-layer-shell` lewat `sudo dnf` 
 # Cek
 systemctl --user status aethen-timer
 
-# Hapus app, config dan data tetap ada
+# Hapus app (matikan dulu "Buka saat login" di app). Config dan data tetap ada.
 systemctl --user stop aethen-timer
 rm ~/.local/bin/aethen-time-tracker ~/.local/share/applications/com.aethenai.timetracker.desktop \
    ~/.local/share/icons/hicolor/128x128/apps/com.aethenai.timetracker.png
@@ -148,7 +149,6 @@ rm ~/.local/bin/aethen-time-tracker ~/.local/share/applications/com.aethenai.tim
 
 ## Yang belum ada
 
-- **Nyala otomatis saat login.** Setelah restart, buka sendiri dari menu aplikasi.
 - **Deteksi "nggak aktif" di Mac dan Windows.** Di sana baru laptop yang tidur yang ketahuan.
 - **Update otomatis.** Bilang "update" ke agent lo sambil kasih link repo ini.
 

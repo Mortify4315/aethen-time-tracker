@@ -63,6 +63,7 @@ struct View {
     theme: String,
     /// Nama saja, kodenya tetap di sini.
     people: Vec<String>,
+    autostart: bool,
 }
 
 fn view_of(s: &State) -> View {
@@ -70,7 +71,7 @@ fn view_of(s: &State) -> View {
     View {
         connected: !s.key.is_empty(), person: s.person, tasks: s.tasks, running: s.running, paused: s.paused, gap: s.gaps.first().copied(),
         pending: s.queue.len(), rejected: s.rejected, log: s.log, sync: s.sync, idle_min: s.idle_min, jambu: s.jambu, theme: s.theme,
-        people: s.people.into_iter().map(|p| p.0).collect(),
+        people: s.people.into_iter().map(|p| p.0).collect(), autostart: s.autostart,
     }
 }
 
@@ -324,6 +325,48 @@ fn choose(app: AppHandle, name: String) -> Res {
     connect(app, key.ok_or("Nama ini belum ada di file config")?)
 }
 #[tauri::command]
+fn autostart(app: AppHandle, on: bool) -> Res {
+    change(&app, |s| {
+        s.autostart = on;
+        Ok(())
+    })?;
+    apply_autostart(&app, on);
+    Ok(())
+}
+fn apply_autostart(app: &AppHandle, on: bool) {
+    use tauri_plugin_autostart::ManagerExt;
+    let a = app.autolaunch();
+    // Selalu tulis ulang saat nyala, supaya path-nya ikut kalau app dipindah atau diperbarui.
+    let r = if on { a.enable() } else if a.is_enabled().unwrap_or(false) { a.disable() } else { Ok(()) };
+    if let Err(e) = r {
+        eprintln!("autostart gagal: {e}");
+    }
+}
+
+/// Laptop sudah dipakai 10 menit, tapi belum ada timer. Sekali per sesi (login, bangun, atau kembali dari nggak aktif).
+fn remind(app: &AppHandle) {
+    eprintln!("pengingat: timer belum jalan");
+    let mut n = notify_rust::Notification::new();
+    n.appname("Aethen Time Tracker").summary("Timer belum jalan").body("Laptop sudah dipakai 10 menit. Mau mulai sekarang?");
+    let app = app.clone();
+    std::thread::spawn(move || {
+        #[cfg(target_os = "linux")]
+        match n.icon("appointment-soon").action("default", "Mulai").show() {
+            Ok(h) => h.wait_for_action(|x| {
+                if x == "default" && app.get_webview_window("popup").is_none() {
+                    popup::toggle(&app, None);
+                }
+            }),
+            Err(e) => eprintln!("notifikasi gagal: {e}"),
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            let _ = (n.show(), &app);
+        }
+    });
+}
+const REMIND_AFTER: i64 = 10 * MIN;
+#[tauri::command]
 fn hide(app: AppHandle) {
     popup::close(&app);
 }
@@ -336,7 +379,8 @@ fn ready(app: AppHandle, height: f64) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| popup::toggle(app, None)))
-        .invoke_handler(tauri::generate_handler![view, opened, start, toggle, stop, note, manual, gap, drop_rejected, idle_min, theme, connect, choose, hide, ready])
+        .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
+        .invoke_handler(tauri::generate_handler![view, opened, start, toggle, stop, note, manual, gap, drop_rejected, idle_min, theme, connect, choose, autostart, hide, ready])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -393,6 +437,7 @@ fn main() {
                 })
                 .build(app)?;
             paint(app.handle(), &state);
+            apply_autostart(app.handle(), state.autostart);
 
             let h = app.handle().clone();
             std::thread::spawn(move || sync_loop(h, rx));
@@ -405,9 +450,16 @@ fn main() {
             let h = app.handle().clone();
             std::thread::spawn(move || {
                 let (mut last_min, mut last_wall, mut n) = (None, now(), 0);
+                // Pengingat: sesi mulai saat app dibuka, laptop bangun, atau user kembali dari nggak aktif.
+                let (mut since, mut reminded, mut was_idle) = (now(), false, false);
                 loop {
                     let slept = now() - last_wall > 30_000;
                     last_wall = now();
+                    let idle_now = idle::from().is_some();
+                    if slept || (was_idle && !idle_now) {
+                        (since, reminded) = (now(), false);
+                    }
+                    was_idle = idle_now;
                     if n % 60 == 0 || slept {
                         check_activity(&h, None);
                     }
@@ -416,6 +468,12 @@ fn main() {
                     }
                     n += 1;
                     let s = h.state::<App>().state.lock().unwrap().clone();
+                    if s.running.is_some() || s.paused.is_some() {
+                        reminded = true; // sesi ini sudah tercatat
+                    } else if !reminded && !idle_now && !s.key.is_empty() && s.gaps.is_empty() && now() - since >= REMIND_AFTER {
+                        reminded = true;
+                        remind(&h);
+                    }
                     let min = elapsed(&s).map(|ms| ms / MIN);
                     if min != last_min {
                         last_min = min;

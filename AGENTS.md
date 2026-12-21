@@ -14,7 +14,8 @@ Timer tim di system tray (menu bar di Mac). Menulis ke tab **Log** yang sama den
 ## Status (21 Des 2026)
 - Linux (KDE Wayland): sudah dipakai sehari-hari. Binary di `~/.local/bin/aethen-time-tracker`, data di `~/.local/share/com.aethenai.timetracker/state.json`.
 - Mac dan Windows: dibuat dan dinyalakan di GitHub Actions, belum dites di laptop orang. `idle.rs` belum punya deteksi nggak aktif di sana (baru laptop tidur), dan notifikasinya belum punya tombol.
-- Belum ada: shortcut keyboard, nyala otomatis, update otomatis.
+- Nyala saat login lewat `tauri-plugin-autostart` (`State.autostart`, bawaan nyala; path ditulis ulang tiap app nyala). Pengingat "Timer belum jalan" sekali per sesi: 10 menit setelah app dibuka, laptop bangun, atau user kembali dari nggak aktif, kalau belum ada timer (`remind` di `main.rs`). Tes yang menjalankan app harus memakai state dengan `"autostart": false`, supaya tidak menulis entri autostart sungguhan.
+- Belum ada: shortcut keyboard, update otomatis.
 
 ## Kode sumber
 - `src-tauri/src/core.rs`: aturan timer, dipindahkan dari `background.js` extension. Aturan berubah = ubah dua-duanya.

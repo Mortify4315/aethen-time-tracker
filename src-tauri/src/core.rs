@@ -87,13 +87,15 @@ pub struct State {
     /// Nama dan kode akses tim dari config.json, untuk layar pilih nama. Tidak ikut disimpan ke state.json.
     #[serde(skip)]
     pub people: Vec<(String, String)>,
+    /// Buka app saat login (diam di tray, tanpa memulai timer).
+    pub autostart: bool,
 }
 
 impl Default for State {
     fn default() -> Self {
         State {
             url: String::new(), key: String::new(), person: String::new(), tasks: vec![], running: None, paused: None, gaps: vec![],
-            queue: vec![], rejected: vec![], log: vec![], sync: Sync::default(), idle_min: 15, idle_since: None, last_seen: 0, rev: 0, jambu: false, theme: "grafit".into(), people: vec![],
+            queue: vec![], rejected: vec![], log: vec![], sync: Sync::default(), idle_min: 15, idle_since: None, last_seen: 0, rev: 0, jambu: false, theme: "grafit".into(), people: vec![], autostart: true,
         }
     }
 }

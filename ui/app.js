@@ -112,6 +112,7 @@ function render(s) {
   $('lupa').hidden = !S.running || !!g;
   if (!S.running || g) buka('telat', 'lupa', false);
   chips('idle', [10, 15, 30, 60], S.idleMin, (min) => send('idle_min', { min }));
+  chips('auto', ['Ya', 'Tidak'], S.autostart ? 'Ya' : 'Tidak', (v) => send('autostart', { on: v === 'Ya' }));
   chips('tema', ['Grafit', 'Hijau', 'Putih'], S.jambu ? '' : S.theme[0].toUpperCase() + S.theme.slice(1), (t) => send('theme', { name: t.toLowerCase() }));
   $('orang').textContent = S.person;
   formManual();
