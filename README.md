@@ -13,7 +13,7 @@ Klik ikonnya, pilih task, kerja. Jamnya masuk ke Google Sheet tim, sama persis d
 
 Kasih link repo ini ke agent lo (Claude Code, Codex, atau yang lain), lalu bilang **pasang**. Nggak perlu akun GitHub.
 
-Agent mengambil sendiri file config dari Drive tim. Setelah selesai, klik ikon jamnya dan tempel **kode akses** lo. Belum punya atau lupa? Tanya admin tim.
+Agent mengambil sendiri file config dari Drive tim. Setelah selesai, klik ikon jamnya dan pilih nama lo.
 
 ## Yang ada di sini, dan yang di Drive
 
@@ -22,10 +22,9 @@ Repo ini publik, jadi yang rahasia sengaja nggak ditaruh di sini.
 | Apa | Tempatnya |
 |---|---|
 | Kode app, panduan, dan file siap pasang | Repo ini dan [Releases](https://github.com/Mortify4315/aethen-time-tracker/releases/latest) |
-| Alamat sheet tim | File config di Drive tim |
-| Kode akses tiap orang | Laptop masing-masing, ditempel sendiri di app |
+| Alamat sheet dan kode akses tim | File config di Drive tim. Di app cukup pilih nama. |
 
-Isi file config dan kode akses jangan pernah ditaruh di repo ini, di issue, atau di chat dengan agent.
+Isi file config jangan pernah ditaruh di repo ini, di issue, atau di chat.
 
 ## Pakai
 
@@ -44,12 +43,12 @@ Isi file config dan kode akses jangan pernah ditaruh di repo ini, di issue, atau
 User cukup bilang "pasang" atau "update". Kerjakan semuanya sendiri sampai app jalan.
 
 1. **Pakai file dari Releases.** Jangan build dari source dan jangan clone repo. Perintahnya ada di bawah, per OS, tanpa akun GitHub.
-2. **Ambil file config dari Google Drive tim** dengan tool Drive apa pun yang lo punya (MCP, connector, atau yang lain). Filenya `Aethen Time Tracker - Config.json`, ID `1xI33ALpzW2GdP8zZupOonc51xeKLPsvI`, di folder 02 · Workspace › Ops › Aethen Time Tracker - App. Simpan isinya apa adanya ke file sementara, lalu isi path lengkapnya di perintah di bawah. Jangan tampilkan isinya.
+2. **Ambil file config dari Google Drive tim** dengan tool Drive apa pun yang lo punya (MCP, connector, atau yang lain). Filenya `Aethen Time Tracker - Config.json`, ID `1xI33ALpzW2GdP8zZupOonc51xeKLPsvI`, di folder 02 · Workspace › Ops › Aethen Time Tracker - App. Simpan isinya apa adanya ke file sementara, lalu isi path lengkapnya di perintah di bawah. Jangan tampilkan isinya, karena berisi alamat sheet dan kode akses tim.
    - Tidak punya tool Drive, atau aksesnya ditolak? Minta user mengunduh file itu ke folder Downloads dengan Gmail yang terdaftar di tim, lalu kosongkan path config. Script menemukannya sendiri.
-   - **Update:** lewati langkah ini dan kosongkan path config. Config lama tetap dipakai.
+   - **Update:** tetap ambil yang terbaru, karena daftar nama bisa bertambah. Kalau tidak bisa, kosongkan path config; config lama tetap dipakai.
 3. **Jalankan perintah untuk OS user.** `OK:` berarti selesai. `PERLU:` berarti config belum ada: ikuti pesannya, lalu ulangi. `GAGAL:` berarti ada masalah: baca pesannya.
-4. **Sampaikan ke user:** klik ikon jam di tray (menu bar di Mac), lalu tempel kode akses. Yang belum punya kode bisa tanya admin tim. Hapus file config sementara tadi.
-5. **Repo ini publik.** Isi file config dan kode akses jangan pernah masuk ke repo, issue, atau chat. Jangan minta kode akses di chat, dan jangan membaca `state.json`.
+4. **Sampaikan ke user:** klik ikon jam di tray (menu bar di Mac), lalu pilih nama. Nama belum ada di daftar? Admin tim perlu menambahkannya ke file config di Drive, lalu user bilang "update". Hapus file config sementara tadi.
+5. **Repo ini publik.** Isi file config jangan pernah masuk ke repo, issue, atau chat, dan jangan membaca `state.json`.
 
 ### Mac
 

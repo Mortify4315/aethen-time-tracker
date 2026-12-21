@@ -84,13 +84,16 @@ pub struct State {
     pub jambu: bool,
     /// grafit, hijau, atau putih (lihat ui/app.css).
     pub theme: String,
+    /// Nama dan kode akses tim dari config.json, untuk layar pilih nama. Tidak ikut disimpan ke state.json.
+    #[serde(skip)]
+    pub people: Vec<(String, String)>,
 }
 
 impl Default for State {
     fn default() -> Self {
         State {
             url: String::new(), key: String::new(), person: String::new(), tasks: vec![], running: None, paused: None, gaps: vec![],
-            queue: vec![], rejected: vec![], log: vec![], sync: Sync::default(), idle_min: 15, idle_since: None, last_seen: 0, rev: 0, jambu: false, theme: "grafit".into(),
+            queue: vec![], rejected: vec![], log: vec![], sync: Sync::default(), idle_min: 15, idle_since: None, last_seen: 0, rev: 0, jambu: false, theme: "grafit".into(), people: vec![],
         }
     }
 }

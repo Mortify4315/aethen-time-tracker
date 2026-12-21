@@ -22,16 +22,21 @@ pub fn call(url: &str, key: &str, ops: &[Op], now: i64) -> Res<Reply> {
     if r.ok { Ok(r) } else { Err(r.error) }
 }
 
-/// Alamat sheet dari config.json, file dari Drive tim yang dipasang install script.
-/// Repo-nya publik, jadi alamat ini tidak boleh ada di kode.
-pub fn config_url(path: &Path) -> Option<String> {
-    #[derive(Deserialize)]
-    struct Config {
-        url: String,
-    }
+/// config.json: file dari Drive tim yang dipasang install script.
+/// Repo-nya publik, jadi alamat sheet dan kode akses tidak boleh ada di kode.
+#[derive(Deserialize)]
+pub struct Config {
+    pub url: String,
+    /// Nama → kode akses. Urut abjad di layar pilih nama.
+    #[serde(default)]
+    pub people: std::collections::BTreeMap<String, String>,
+}
+
+pub fn config(path: &Path) -> Option<Config> {
     let text = fs::read(path).ok()?;
-    let c: Config = serde_json::from_slice(&text).map_err(|e| eprintln!("config.json rusak: {e}")).ok()?;
-    Some(c.url.trim().to_string()).filter(|u| u.starts_with("http"))
+    let mut c: Config = serde_json::from_slice(&text).map_err(|e| eprintln!("config.json rusak: {e}")).ok()?;
+    c.url = c.url.trim().to_string();
+    c.url.starts_with("http").then_some(c)
 }
 
 pub fn load(path: &Path) -> State {

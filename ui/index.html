@@ -3,10 +3,14 @@
 <head><meta charset="utf-8"><title>Aethen Time Tracker</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="jambu.css"></head>
 <body data-tema="grafit">
 <main id="pop">
+  <section id="siapa" class="form" hidden>
+    <p class="judul">Who's tracking?</p>
+    <div id="orangPilih" class="chips"></div>
+  </section>
   <form id="masuk" class="form" hidden>
-    <label for="kode">Tempel kode akses lo</label>
+    <label for="kode">Access code</label>
     <input id="kode" type="password" autocomplete="off" required>
-    <button id="sambung" class="tombol utama">Sambungkan</button>
+    <button id="sambung" class="tombol utama">Connect</button>
   </form>
 
   <section id="gap" class="gap" hidden>

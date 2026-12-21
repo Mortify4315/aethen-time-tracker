@@ -5,7 +5,7 @@ Mau **memasang** app-nya? Baca `README.md`. File ini untuk yang mengubah kodenya
 ## Repo ini publik
 - **Jangan commit** alamat Apps Script (`.../exec`), ID sheet, kode akses, nama klien, atau data orang. Itu juga berlaku untuk log dan artifact Actions, yang bisa dilihat siapa saja. Job `rahasia` di `.github/workflows/build.yml` menolak build kalau alamat atau kode ikut ter-commit.
 - **Alamat sheet** ada di `config.json` (`{"url": ".../exec"}`) di folder data app, dan dibaca tiap app dibuka (`sheet::config_url`). Sumbernya file `Aethen Time Tracker - Config.json` di Drive tim, folder 02 · Workspace › Ops › Aethen Time Tracker - App. `install.sh --config` dan `install.ps1 -Config` menyalinnya; tanpa itu, script mencarinya di Downloads, lalu keluar dengan kode 3 dan pesan `PERLU:` yang menyuruh agent mengambilnya dengan tool Drive apa pun (MCP, connector). Script tidak boleh membuka browser. Kalau URL Code.gs berubah, ganti isi file di Drive (Manage versions, supaya link-nya tetap), lalu tiap orang memasang lagi dengan `--config`.
-- **Kode akses** ditempel tiap orang di jendela app, lalu disimpan di `state.json` (izin 600). Jangan pernah ditaruh di repo atau di dalam app.
+- **Kode akses** ada di `config.json` yang sama: `"people": {"Nama": "<32 hex>"}`. App menampilkan "Who's tracking?" dengan tombol nama (urut abjad); kodenya tidak pernah dikirim ke jendela (`View.people` cuma nama). Kode yang dipilih disimpan di `state.json` (izin 600). Kalau `people` kosong, app memakai layar tempel kode. Anggota baru: tambahkan ke file config di Drive (Manage versions), lalu orangnya bilang "update" ke agent. Jangan pernah menaruh kode di repo atau di dalam app.
 - Data tes memakai nama dan kode contoh: `Ani`, `Budi`, dan 32 huruf `a`.
 
 ## Cara kerja
@@ -29,7 +29,7 @@ Timer tim di system tray (menu bar di Mac). Menulis ke tab **Log** yang sama den
 ## Build dan tes
 - Paket Fedora: `rust cargo webkit2gtk4.1-devel gtk3-devel librsvg2-devel gtk-layer-shell-devel`
 - `cd src-tauri && cargo test --release && cargo build --release`, lalu salin `target/release/aethen-time-tracker` ke `~/.local/bin/`.
-- Tes tanpa sheet asli: `node tests/sheet-palsu.mjs` (butuh salinan extension di `../time-tracker-extension/`), lalu jalankan app dengan `XDG_DATA_HOME` lain yang `config.json`-nya berisi `{"url":"http://127.0.0.1:8793/exec"}`. Kode tesnya 32 huruf `a`. Butuh sesi D-Bus lain (`dbus-run-session`) kalau app asli sedang jalan.
+- Tes tanpa sheet asli: `node tests/sheet-palsu.mjs` (butuh salinan extension di `../time-tracker-extension/`), lalu jalankan app dengan `XDG_DATA_HOME` lain yang `config.json`-nya berisi `{"url":"http://127.0.0.1:8793/exec","people":{"Ani":"<32 huruf a>"}}`. Kode tesnya 32 huruf `a`. Butuh sesi D-Bus lain (`dbus-run-session`) kalau app asli sedang jalan.
 
 ## Rilis
 1. Naikkan versi di `src-tauri/Cargo.toml` (lalu `cargo check` supaya `Cargo.lock` ikut), `src-tauri/tauri.conf.json`, dan `src-tauri/mac/Info.plist`.

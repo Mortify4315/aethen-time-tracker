@@ -63,16 +63,21 @@ function chips(id, isi, dipilih, klik) {
 function render(s) {
   if (s) S = s;
   if (!S) return;
-  const cur = S.running || S.paused, masuk = !S.connected || gantiKode, g = S.gap;
+  const cur = S.running || S.paused, masuk = !S.connected || gantiKode, g = S.gap, pakaiNama = S.people.length > 0;
   document.body.classList.toggle('jambu', S.jambu);
   document.body.dataset.tema = S.theme;
   $('sapa').hidden = masuk || !!cur;
-  $('masuk').hidden = !masuk;
+  $('siapa').hidden = !masuk || !pakaiNama;
+  $('masuk').hidden = !masuk || pakaiNama;
+  $('keluar').textContent = pakaiNama ? 'Not you?' : 'Ganti kode';
   $('bawah').hidden = masuk;
   $('timer').hidden = masuk || !cur;
   $('daftar').hidden = masuk;
   $('gap').hidden = masuk || !g;
-  if (masuk) return void ($('lain').hidden = true);
+  if (masuk) {
+    if (pakaiNama) chips('orangPilih', S.people, S.connected ? S.person : null, pilihOrang);
+    return void ($('lain').hidden = true);
+  }
   if (!cur || g) pilih = false;
 
   if (g) { $('gapJudul').textContent = `Lo nggak aktif ${hm(g.from)} sampai ${hm(g.to)} (${dur(g.to - g.from)}). Mau dihitung?`; $('gapStop').textContent = `Stop di ${hm(g.from)}`; }
@@ -133,7 +138,14 @@ $('masuk').onsubmit = async (e) => {
   $('sambung').disabled = false; $('sambung').textContent = 'Sambungkan';
   if (ok) { gantiKode = false; $('kode').value = ''; render(); }
 };
-$('keluar').onclick = () => { gantiKode = true; render(); $('kode').focus(); };
+async function pilihOrang(nama) {
+  const semua = [...$('orangPilih').children];
+  semua.forEach((b) => { b.disabled = true; });
+  const ok = await send('choose', { name: nama });
+  semua.forEach((b) => { b.disabled = false; });
+  if (ok) { gantiKode = false; render(); }
+}
+$('keluar').onclick = () => { gantiKode = true; render(); if (!S.people.length) $('kode').focus(); };
 $('toggle').onclick = () => send('toggle');
 $('stop').onclick = () => send('stop', { at: null });
 $('ganti').onclick = () => { pilih = !pilih; render(); };

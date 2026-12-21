@@ -61,6 +61,8 @@ struct View {
     idle_min: i64,
     jambu: bool,
     theme: String,
+    /// Nama saja, kodenya tetap di sini.
+    people: Vec<String>,
 }
 
 fn view_of(s: &State) -> View {
@@ -68,6 +70,7 @@ fn view_of(s: &State) -> View {
     View {
         connected: !s.key.is_empty(), person: s.person, tasks: s.tasks, running: s.running, paused: s.paused, gap: s.gaps.first().copied(),
         pending: s.queue.len(), rejected: s.rejected, log: s.log, sync: s.sync, idle_min: s.idle_min, jambu: s.jambu, theme: s.theme,
+        people: s.people.into_iter().map(|p| p.0).collect(),
     }
 }
 
@@ -314,6 +317,12 @@ fn connect(app: AppHandle, key: String) -> Res {
     let r = sheet::call(&url, &key, &[], now())?;
     change(&app, |s| s.connect(key, r, now()))
 }
+/// Layar pilih nama: kodenya diambil dari config.json.
+#[tauri::command(async)]
+fn choose(app: AppHandle, name: String) -> Res {
+    let key = app.state::<App>().state.lock().unwrap().people.iter().find(|p| p.0 == name).map(|p| p.1.clone());
+    connect(app, key.ok_or("Nama ini belum ada di file config")?)
+}
 #[tauri::command]
 fn hide(app: AppHandle) {
     popup::close(&app);
@@ -327,7 +336,7 @@ fn ready(app: AppHandle, height: f64) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| popup::toggle(app, None)))
-        .invoke_handler(tauri::generate_handler![view, opened, start, toggle, stop, note, manual, gap, drop_rejected, idle_min, theme, connect, hide, ready])
+        .invoke_handler(tauri::generate_handler![view, opened, start, toggle, stop, note, manual, gap, drop_rejected, idle_min, theme, connect, choose, hide, ready])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -346,8 +355,9 @@ fn main() {
             std::fs::create_dir_all(&dir)?;
             let file = dir.join("state.json");
             let mut state = sheet::load(&file);
-            if let Some(url) = sheet::config_url(&dir.join("config.json")) {
-                state.url = url;
+            if let Some(c) = sheet::config(&dir.join("config.json")) {
+                state.url = c.url;
+                state.people = c.people.into_iter().collect();
             }
             let (wake, rx) = mpsc::channel();
             app.manage(App { state: Mutex::new(state.clone()), file, wake: wake.clone(), toggle, stop, jambu, themes, #[cfg(target_os = "linux")] asked: Mutex::default() });
