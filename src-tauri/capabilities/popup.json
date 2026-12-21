@@ -1,0 +1,1 @@
+{ "identifier": "popup", "windows": ["popup"], "permissions": ["core:event:default"] }

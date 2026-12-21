@@ -1,0 +1,38 @@
+# AGENTS.md: mengubah kode Aethen Time Tracker
+
+Mau **memasang** app-nya? Baca `README.md`. File ini untuk yang mengubah kodenya.
+
+## Repo ini publik
+- **Jangan commit** alamat Apps Script (`.../exec`), ID sheet, kode akses, nama klien, atau data orang. Itu juga berlaku untuk log dan artifact Actions, yang bisa dilihat siapa saja. Job `rahasia` di `.github/workflows/build.yml` menolak build kalau alamat atau kode ikut ter-commit.
+- **Alamat sheet** ada di `config.json` (`{"url": ".../exec"}`) di folder data app, dan dibaca tiap app dibuka (`sheet::config_url`). Sumbernya file `Aethen Time Tracker - Config.json` di Drive tim, folder 02 · Workspace › Ops › Aethen Time Tracker - App. `install.sh --config` dan `install.ps1 -Config` menyalinnya. Kalau URL Code.gs berubah, ganti isi file di Drive (Manage versions, supaya link-nya tetap), lalu tiap orang memasang lagi dengan `--config`.
+- **Kode akses** ditempel tiap orang di jendela app, lalu disimpan di `state.json` (izin 600). Jangan pernah ditaruh di repo atau di dalam app.
+- Data tes memakai nama dan kode contoh: `Ani`, `Budi`, dan 32 huruf `a`.
+
+## Cara kerja
+Timer tim di system tray (menu bar di Mac). Menulis ke tab **Log** yang sama dengan extension, lewat `Code.gs` milik extension. Extension tidak ada di repo ini, karena isinya kode akses tim. Extension dan app boleh dipakai bareng: satu orang tetap satu timer. App membaca sheet saat dibuka dan tiap 2 menit; extension tiap sekitar 10 menit. Status "dijeda" cuma terlihat di tempat timer itu dijeda.
+
+## Status (21 Des 2026)
+- Linux (KDE Wayland): sudah dipakai sehari-hari. Binary di `~/.local/bin/aethen-time-tracker`, data di `~/.local/share/com.aethenai.timetracker/state.json`.
+- Mac dan Windows: dibuat dan dinyalakan di GitHub Actions, belum dites di laptop orang. `idle.rs` belum punya deteksi nggak aktif di sana (baru laptop tidur), dan notifikasinya belum punya tombol.
+- Belum ada: shortcut keyboard, nyala otomatis, update otomatis.
+
+## Kode sumber
+- `src-tauri/src/core.rs`: aturan timer, dipindahkan dari `background.js` extension. Aturan berubah = ubah dua-duanya.
+- `sheet.rs`: kirim ke Code.gs dan simpan ke disk. `main.rs`: tray, sinkron, notifikasi. `popup.rs` dan `layer.rs`: jendela dan posisinya di Wayland. `idle.rs`: nggak aktif.
+- `ui/`: tampilan. Desain disetujui 2026-12-21: kartu mini 240 px, satu permukaan tanpa kotak bertumpuk, warna aksen cuma di tombol utama dan kerjaan yang jalan, tanpa maskot atau ilustrasi. Lebar jendela (`W` di `popup.rs`) = kartu + 16 px bayangan tiap sisi.
+- Tiga tema: Grafit (bawaan), Hijau, Putih. Dipilih dari klik kanan ikon → Tema, atau klik pita hari ini → Tema. Warnanya di bagian atas `ui/app.css`, daftarnya `THEMES` di `core.rs`.
+- Tema seru-seruan "jambu biji": menu klik kanan ikon "Jangan diklik" / "Balik normal", gayanya di `ui/jambu.css`, tersimpan di `state.json`. Tiga tema di atas tidak boleh terpengaruh.
+- Hindari `<select>` dan input tanggal di `ui/`: popup-nya merebut fokus, dan jendela menutup sendiri.
+- Ikon tray (sama di semua tema): abu-abu + jam = belum mulai, putih + angka = jalan, putih + garis dua = dijeda, merah `?` = ada waktu nggak aktif yang perlu dijawab. Dibuat `src-tauri/icons/buat.py`.
+- Semua PNG di `icons/` harus 8-bit. PNG 16-bit membuat jendela gagal dibuat di Mac ("invalid icon"), walau di Linux tetap jalan.
+
+## Build dan tes
+- Paket Fedora: `rust cargo webkit2gtk4.1-devel gtk3-devel librsvg2-devel gtk-layer-shell-devel`
+- `cd src-tauri && cargo test --release && cargo build --release`, lalu salin `target/release/aethen-time-tracker` ke `~/.local/bin/`.
+- Tes tanpa sheet asli: `node tests/sheet-palsu.mjs` (butuh salinan extension di `../time-tracker-extension/`), lalu jalankan app dengan `XDG_DATA_HOME` lain yang `config.json`-nya berisi `{"url":"http://127.0.0.1:8793/exec"}`. Kode tesnya 32 huruf `a`. Butuh sesi D-Bus lain (`dbus-run-session`) kalau app asli sedang jalan.
+
+## Rilis
+1. Naikkan versi di `src-tauri/Cargo.toml` (lalu `cargo check` supaya `Cargo.lock` ikut), `src-tauri/tauri.conf.json`, dan `src-tauri/mac/Info.plist`.
+2. Dorong tag `v*`. `.github/workflows/build.yml` menjalankan tes, membuat file untuk Mac, Windows, dan Fedora, lalu menaruhnya di Releases. README mengunduh dari `releases/latest`, jadi tim dapat versi baru begitu memasang lagi.
+- Mau cek tanpa rilis: `gh workflow run build.yml -f os=mac` (atau `windows`, `fedora`, `semua`). Hasilnya termasuk tangkapan layar Mac dan Windows (`layar-mac`, `layar-windows`). Isinya cuma data contoh; jangan pernah memakai config atau state asli di Actions.
+- App Mac cuma ditandatangani ad-hoc, tanpa akun Apple Developer. File yang diunduh lewat browser ditandai macOS dan diblokir; `install.sh` membersihkan tandanya. Unduhan lewat `curl` tidak ditandai.

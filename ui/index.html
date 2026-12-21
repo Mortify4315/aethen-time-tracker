@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><title>Aethen Time Tracker</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="jambu.css"></head>
+<body data-tema="grafit">
+<main id="pop">
+  <form id="masuk" class="form" hidden>
+    <label for="kode">Tempel kode akses lo</label>
+    <input id="kode" type="password" autocomplete="off" required>
+    <button id="sambung" class="tombol utama">Sambungkan</button>
+  </form>
+
+  <section id="gap" class="gap" hidden>
+    <p id="gapJudul"></p>
+    <div class="opsi"><button data-gap="cut" class="tombol utama">Potong &amp; lanjut</button><button data-gap="keep" class="tombol">Hitung semua</button><button data-gap="stop" class="tombol" id="gapStop"></button></div>
+  </section>
+
+  <section id="timer" class="blok" hidden>
+    <svg id="iris" class="buah" viewBox="6 0 138 146" aria-hidden="true"></svg>
+    <button id="ganti" class="judul" aria-expanded="false" title="Ganti task"><b id="task"></b><svg class="panah" width="10" height="10" viewBox="0 0 10 10"><path d="m2 3.500 3 3 3-3"/></svg></button>
+    <div class="baris">
+      <span class="jam"><span id="jam">0:00</span><small id="detik">00</small></span>
+      <button id="toggle" class="kotak utama"><svg id="ikJeda" width="11" height="12"><path d="M2.500 1.800v8.400M8.500 1.800v8.400" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg><svg id="ikLanjut" width="11" height="12"><path d="M2.500 1.800v8.400L9.300 6Z" fill="currentColor" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/></svg></button>
+      <button id="stop" class="kotak" title="Stop" aria-label="Stop"><svg width="11" height="11"><rect width="11" height="11" rx="2.500" fill="currentColor"/></svg></button>
+    </div>
+    <input id="note" maxlength="500" placeholder="Lagi ngerjain apa?" aria-label="Lagi ngerjain apa">
+  </section>
+  <div id="sapa" hidden><svg id="utuh" class="buah" viewBox="6 0 138 146" aria-hidden="true"></svg><p>Mau ngerjain apa?</p></div>
+  <div id="daftar" class="daftar"></div>
+  <form id="lain" class="form sebaris" hidden><input id="lainIsi" required maxlength="200" placeholder="Ngerjain apa?" aria-label="Ngerjain apa"><button class="tombol utama">Mulai</button></form>
+  <p id="error" class="error" role="alert" hidden></p>
+
+  <div id="bawah" hidden>
+    <button id="hari" class="hari" aria-expanded="false" title="Rincian hari ini">
+      <span id="pita" class="pita"></span>
+      <span class="ket"><span id="mulai"></span><b id="total"></b></span>
+    </button>
+    <button id="sync" class="info" hidden></button>
+    <p id="ditolak" class="error" hidden><span id="ditolakIsi"></span> <button id="buang" class="link">Buang</button></p>
+    <section id="rinci" class="rinci" hidden>
+      <ul id="list"></ul>
+      <div class="opsi"><button id="lupa" class="link" aria-expanded="false">Lupa stop?</button><button id="tambah" class="link" aria-expanded="false">Tambah manual</button></div>
+      <form id="telat" class="form sebaris" hidden><input id="telatJam" required placeholder="Stop jam, mis. 14:30" aria-label="Stop jam"><button class="tombol utama">Stop</button></form>
+      <form id="manual" class="form" hidden>
+        <div id="mTask" class="chips" role="group" aria-label="Task"></div>
+        <input id="mOther" maxlength="200" placeholder="Ngerjain apa?" aria-label="Ngerjain apa" hidden>
+        <div class="tgl"><button type="button" id="mundur" class="kotak" aria-label="Hari sebelumnya">‹</button><span id="mTgl"></span><button type="button" id="maju" class="kotak" aria-label="Hari berikutnya">›</button></div>
+        <div class="sebaris"><input id="mMulai" required placeholder="09:00" aria-label="Jam mulai"><span>sampai</span><input id="mSelesai" required placeholder="10:30" aria-label="Jam selesai"></div>
+        <input id="mNote" maxlength="500" placeholder="Catatan (opsional)" aria-label="Catatan">
+        <button id="mSimpan" class="tombol utama">Simpan</button>
+      </form>
+      <div class="setelan"><span>Tema</span><div id="tema" class="chips" role="group" aria-label="Tema"></div></div>
+      <div class="setelan"><span>Tanya kalau nggak aktif (menit)</span><div id="idle" class="chips" role="group" aria-label="Batas nggak aktif"></div></div>
+      <div class="setelan akun"><span id="orang"></span><button id="keluar" class="link">Ganti kode</button></div>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body></html>

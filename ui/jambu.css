@@ -1,0 +1,25 @@
+/* Tema seru-seruan "jambu biji". Semua aturan di sini cuma berlaku kalau body.jambu. Tema utama tidak boleh terpengaruh. */
+@font-face{font-family:Fredoka;src:url(fredoka.woff2) format("woff2");font-weight:300 700}
+.jambu #sapa{display:block}
+.jambu{color-scheme:light;--bg:#f4f9ef;--ink:#1d2b1c;--mute:#5b6b58;--catat:#1d2b1c;--tepi:#d3e3ca;--garis:#d3e3ca;--rel:#e2eedb;--lalu:#4d7a4c;--aksi:#d6355a;--diaksi:#fff;--kini:#d6355a;--fokus:#d6355a;--bad:#a1331f;
+ --kulit:#4d7a4c;--rim:#dff0cf;--daging:#ff9fae;--pucat:#ffd9da;--biji:#fff1dc;--isi:#7d1a35;--angka:#4a0f1f}
+@media(prefers-color-scheme:dark){.jambu{color-scheme:dark;--bg:#16261a;--ink:#eef6ea;--mute:#a5b9a1;--catat:#eef6ea;--tepi:#2f4a37;--garis:#2f4a37;--rel:#22372a;--lalu:#8fbf8e;--aksi:#ff7f97;--diaksi:#3d0a18;--kini:#ff7f97;--fokus:#ff7f97;--bad:#ff9d8a;--kulit:#8fbf8e;--rim:#d5eac4;--daging:#ff8fa1;--pucat:#f3c3c6;--biji:#ffe9cf}}
+.jambu main{border-radius:26px;padding:12px}
+.jambu .buah{display:block;margin:auto}
+.kulit{fill:var(--kulit)}.tangkai{stroke:var(--kulit);stroke-width:3.4;stroke-linecap:round}.rim{fill:var(--rim)}.daging{fill:var(--daging);transition:fill .3s}.diam .daging{fill:var(--pucat)}
+.biji{fill:var(--biji)}.biji.isi{fill:var(--isi)}
+.muka{fill:var(--angka)}.pipi{fill:var(--daging)}.senyum{fill:none;stroke:var(--angka);stroke-width:3.6;stroke-linecap:round}.kilap{fill:none;stroke:var(--rim);stroke-width:6;stroke-linecap:round;opacity:.55}
+.jambu .blok{display:grid;grid-template-columns:1fr auto auto 1fr;gap:7px;justify-items:center}
+.jambu .baris{display:contents}
+#iris{grid-area:1/1/2/5;width:138px;height:146px}
+.jambu .jam{grid-area:1/1/2/5;place-self:center;margin-top:9px;color:var(--angka);font:600 36px/1 Fredoka,sans-serif;letter-spacing:0}.jambu .diam .jam{color:var(--angka)}.jambu .jam small{display:none}
+.jambu .judul{grid-area:2/1/3/5;justify-content:center;width:auto;justify-self:center;max-width:100%}.jambu .judul b,#sapa p{font:600 16px/1.2 Fredoka,sans-serif;letter-spacing:.015em}
+.jambu #note{grid-area:3/1/4/5;width:100%;height:30px;margin:0;text-align:center;background:var(--rel)}
+.jambu .kotak{height:36px;width:36px;border-radius:99px}
+.jambu #toggle{grid-area:4/2;width:auto;padding:0 17px;display:flex;align-items:center;gap:7px;font-weight:600}.jambu #toggle::after{content:attr(title)}
+.jambu #stop{grid-area:4/3;margin:0;background:var(--rel)}
+#sapa{padding:0 0 9px;text-align:center}#utuh{width:96px;height:102px;margin-bottom:5px}
+.jambu .daftar{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0;border:0!important}.jambu .daftar:empty{display:none}
+.jambu .daftar button,.jambu .daftar button.akhir{height:29px;margin:0;padding:0 12px;gap:7px;border-radius:99px;font-size:12.5px;font-weight:500;background:var(--rel)}.jambu .daftar button.akhir{background:var(--aksi);color:var(--diaksi)}.jambu .akhir svg{width:11px;height:12px;padding:0;background:none}
+.jambu .tombol,.jambu .chips button,.jambu input{border-radius:99px}
+@media(prefers-reduced-motion:no-preference){.biji.kini{animation:denyut 1.6s ease-in-out infinite}.jambu .blok .buah{animation:belah .35s cubic-bezier(.3,1.6,.5,1)}@keyframes denyut{50%{opacity:.35}}@keyframes belah{from{transform:scale(.82) rotate(-10deg)}}}
