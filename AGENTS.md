@@ -34,5 +34,5 @@ Timer tim di system tray (menu bar di Mac). Menulis ke tab **Log** yang sama den
 ## Rilis
 1. Naikkan versi di `src-tauri/Cargo.toml` (lalu `cargo check` supaya `Cargo.lock` ikut), `src-tauri/tauri.conf.json`, dan `src-tauri/mac/Info.plist`.
 2. Dorong tag `v*`. `.github/workflows/build.yml` menjalankan tes, membuat file untuk Mac, Windows, dan Fedora, lalu menaruhnya di Releases. README mengunduh dari `releases/latest`, jadi tim dapat versi baru begitu memasang lagi.
-- Mau cek tanpa rilis: `gh workflow run build.yml -f os=mac` (atau `windows`, `fedora`, `semua`). Hasilnya termasuk tangkapan layar Mac dan Windows (`layar-mac`, `layar-windows`). Isinya cuma data contoh; jangan pernah memakai config atau state asli di Actions.
+- Mau cek tanpa rilis: `gh workflow run build.yml -f os=mac` (atau `windows`, `fedora`, `semua`). Tes Mac membuka kartu lewat klik ikon dan lewat membuka app dua kali, lalu memeriksa log jendela (`AETHEN_LOG=1`). Tangkapan layar Mac tidak memperlihatkan kartunya, karena Actions tidak punya izin Screen Recording; yang dipercaya log-nya. Isinya cuma data contoh; jangan pernah memakai config atau state asli di Actions.
 - App Mac cuma ditandatangani ad-hoc, tanpa akun Apple Developer. File yang diunduh lewat browser ditandai macOS dan diblokir; `install.sh` membersihkan tandanya. Unduhan lewat `curl` tidak ditandai.
