@@ -10,6 +10,13 @@ const BOTTOM: &str = "document.body.dataset.sisi = 'bawah'";
 // Ruang bayangan sudah jadi jarak ke panel.
 const GAP: i32 = 0;
 
+/// Jejak jendela di stderr, cuma kalau AETHEN_LOG diisi. Dipakai tes Mac dan Windows di Actions.
+fn log(m: impl FnOnce() -> String) {
+    if std::env::var_os("AETHEN_LOG").is_some() {
+        eprintln!("jendela: {}", m());
+    }
+}
+
 #[derive(Default)]
 pub struct Popup {
     at: Mutex<Option<PhysicalPosition<f64>>>,
@@ -17,6 +24,7 @@ pub struct Popup {
 }
 
 pub fn toggle(app: &AppHandle, at: Option<PhysicalPosition<f64>>) {
+    log(|| format!("buka/tutup, posisi ikon {at:?}"));
     if app.get_webview_window("popup").is_some() {
         return close(app);
     }
@@ -43,10 +51,14 @@ pub fn toggle(app: &AppHandle, at: Option<PhysicalPosition<f64>>) {
             .build();
         match w {
             Ok(w) => {
+                log(|| "dibuat".into());
                 let app = app.clone();
                 w.on_window_event(move |e| {
-                    if let WindowEvent::Focused(false) = e {
-                        close(&app);
+                    if let WindowEvent::Focused(f) = e {
+                        log(|| format!("fokus {f}"));
+                        if !f {
+                            close(&app);
+                        }
                     }
                 });
             }
@@ -57,6 +69,7 @@ pub fn toggle(app: &AppHandle, at: Option<PhysicalPosition<f64>>) {
 
 pub fn close(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("popup") {
+        log(|| "ditutup".into());
         *app.state::<Popup>().closed.lock().unwrap() = Some(Instant::now());
         let _ = w.destroy();
     }
@@ -133,7 +146,10 @@ fn place(w: &WebviewWindow, at: Option<PhysicalPosition<f64>>, height: f64) -> t
         }
         let y = if below { bottom - hh - gap } else { top + gap };
         w.set_position(PhysicalPosition::new(x, y))?;
+        log(|| format!("tampil di {x:.0},{y:.0}, ukuran {ww:.0}x{hh:.0}, layar {left:.0},{top:.0} sampai {right:.0},{bottom:.0}"));
     }
     w.show()?;
-    w.set_focus()
+    w.set_focus()?;
+    log(|| format!("terlihat {:?}, fokus {:?}", w.is_visible(), w.is_focused()));
+    Ok(())
 }

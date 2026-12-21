@@ -69,12 +69,16 @@ jobs:
           sh "../uji/Aethen Time Tracker/install.sh" # update: config lama tetap dipakai
           codesign --verify --deep "$HOME/Applications/Aethen Time Tracker.app"
           pkill -f 'MacOS/aethen-time-tracker'; sleep 1
-          "$HOME/Applications/Aethen Time Tracker.app/Contents/MacOS/aethen-time-tracker" 2> ../app.log & sleep 4
+          bin="$HOME/Applications/Aethen Time Tracker.app/Contents/MacOS/aethen-time-tracker"
+          AETHEN_LOG=1 "$bin" 2> ../app.log & sleep 4
           brew install -q cliclick; screencapture -x ../layar-1.png
-          cliclick c:767,15; sleep 3; screencapture -x ../layar-2.png # klik ikonnya: jendela harus terbuka
+          cliclick c:767,15; sleep 1; screencapture -x ../layar-2.png; sleep 2; screencapture -x ../layar-3.png # klik ikonnya
+          cliclick c:300,400; sleep 2 # klik di luar: jendela menutup
+          "$bin" & sleep 3; screencapture -x ../layar-4.png # dibuka dua kali: jendela milik app pertama terbuka
           cat ../app.log; pgrep -f 'MacOS/aethen-time-tracker'
           grep 'Connection refused' ../app.log # alamat dari config.json terbaca (state contoh tanpa alamat)
           if grep -i 'gagal' ../app.log; then exit 1; fi
+          grep 'jendela: terlihat true' ../app.log # kartunya benar-benar tampil
       - uses: actions/upload-artifact@v7
         with: { name: mac, path: aethen-time-tracker-mac.zip, if-no-files-found: error }
       - uses: actions/upload-artifact@v7
