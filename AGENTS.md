@@ -4,7 +4,7 @@ Mau **memasang** app-nya? Baca `README.md`. File ini untuk yang mengubah kodenya
 
 ## Repo ini publik
 - **Jangan commit** alamat Apps Script (`.../exec`), ID sheet, kode akses, nama klien, atau data orang. Itu juga berlaku untuk log dan artifact Actions, yang bisa dilihat siapa saja. Job `rahasia` di `.github/workflows/build.yml` menolak build kalau alamat atau kode ikut ter-commit.
-- **Alamat sheet** ada di `config.json` (`{"url": ".../exec"}`) di folder data app, dan dibaca tiap app dibuka (`sheet::config_url`). Sumbernya file `Aethen Time Tracker - Config.json` di Drive tim, folder 02 · Workspace › Ops › Aethen Time Tracker - App. `install.sh --config` dan `install.ps1 -Config` menyalinnya. Kalau URL Code.gs berubah, ganti isi file di Drive (Manage versions, supaya link-nya tetap), lalu tiap orang memasang lagi dengan `--config`.
+- **Alamat sheet** ada di `config.json` (`{"url": ".../exec"}`) di folder data app, dan dibaca tiap app dibuka (`sheet::config_url`). Sumbernya file `Aethen Time Tracker - Config.json` di Drive tim, folder 02 · Workspace › Ops › Aethen Time Tracker - App. `install.sh --config` dan `install.ps1 -Config` menyalinnya; tanpa itu, script mencarinya di Downloads, lalu keluar dengan kode 3 dan pesan `PERLU:` yang menyuruh agent mengambilnya dengan tool Drive apa pun (MCP, connector). Script tidak boleh membuka browser. Kalau URL Code.gs berubah, ganti isi file di Drive (Manage versions, supaya link-nya tetap), lalu tiap orang memasang lagi dengan `--config`.
 - **Kode akses** ditempel tiap orang di jendela app, lalu disimpan di `state.json` (izin 600). Jangan pernah ditaruh di repo atau di dalam app.
 - Data tes memakai nama dan kode contoh: `Ani`, `Budi`, dan 32 huruf `a`.
 

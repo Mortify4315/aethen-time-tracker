@@ -63,10 +63,11 @@ jobs:
           echo '{"url":"http://127.0.0.1:9/exec"}' > ../config-contoh.json
           unzip -q ../aethen-time-tracker-mac.zip -d ../uji
           xattr -wr com.apple.quarantine '0083;00000000;Chrome;' ../uji # seperti hasil unduhan browser
-          if sh "../uji/Aethen Time Tracker/install.sh" 2> ../gagal.txt; then echo 'harusnya gagal tanpa config'; exit 1; fi
-          grep 'file config belum ada' ../gagal.txt
-          sh "../uji/Aethen Time Tracker/install.sh" --config ../config-contoh.json
-          sh "../uji/Aethen Time Tracker/install.sh" # update: config lama tetap dipakai
+          k=0; sh "../uji/Aethen Time Tracker/install.sh" 2> ../perlu.txt || k=$?
+          [ "$k" = 3 ] && grep 'PERLU:' ../perlu.txt # tanpa config: minta agent mengambilnya dari Drive
+          mkdir -p ~/Downloads; cp ../config-contoh.json ~/Downloads/"Aethen Time Tracker - Config (1).json"
+          sh "../uji/Aethen Time Tracker/install.sh" # config ditemukan di Downloads
+          sh "../uji/Aethen Time Tracker/install.sh" --config "" # update: config lama tetap dipakai
           codesign --verify --deep "$HOME/Applications/Aethen Time Tracker.app"
           pkill -f 'MacOS/aethen-time-tracker'; sleep 1
           bin="$HOME/Applications/Aethen Time Tracker.app/Contents/MacOS/aethen-time-tracker"
@@ -106,7 +107,7 @@ jobs:
           Set-Content ../config-contoh.json '{"url":"http://127.0.0.1:9/exec"}'
           Expand-Archive ../aethen-time-tracker-windows.zip ../uji
           powershell -ExecutionPolicy Bypass -File '../uji/Aethen Time Tracker/install.ps1'
-          if ($LASTEXITCODE -eq 0) { throw 'Harusnya gagal tanpa config' }
+          if ($LASTEXITCODE -ne 3) { throw 'Tanpa config harusnya keluar dengan kode 3 (PERLU)' }
           powershell -ExecutionPolicy Bypass -File '../uji/Aethen Time Tracker/install.ps1' -Config ../config-contoh.json
           if ($LASTEXITCODE -ne 0) { throw 'Pemasangan gagal' }
           Start-Process "$env:LOCALAPPDATA\Programs\Aethen Time Tracker\aethen-time-tracker.exe"; Start-Sleep 6 # buka jendelanya

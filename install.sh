@@ -1,10 +1,15 @@
 #!/bin/sh
 # Pasang atau perbarui Aethen Time Tracker di Mac dan Fedora, dari file di folder yang sama dengan script ini.
-#   sh install.sh --config "<file config dari Drive tim>"   pasang pertama
-#   sh install.sh                                           update, config lama tetap dipakai
+#   sh install.sh                     pasang atau update
+#   sh install.sh --config <file>     pakai file config tertentu
+# File config (alamat sheet) ada di Drive tim, bukan di repo publik ini. Kalau belum terpasang dan tidak diberikan,
+# script mencarinya di Downloads; kalau tidak ada juga, keluar dengan kode 3 dan pesan PERLU untuk agent.
 # Aman dijalankan berulang: data timer tidak disentuh.
 set -eu
 gagal() { echo "GAGAL: $*" >&2; exit 1; }
+cek_config() {
+  grep -q '"url"' "$1" && grep -q '/exec"' "$1" || gagal "'$1' bukan file config Aethen Time Tracker. Hapus, lalu jalankan lagi supaya diunduh ulang."
+}
 config=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -14,19 +19,27 @@ while [ $# -gt 0 ]; do
 done
 if [ -n "$config" ]; then
   [ -f "$config" ] || gagal "file config '$config' tidak ada."
-  grep -q '"url"' "$config" && grep -q '/exec"' "$config" || gagal "'$config' bukan file config Aethen Time Tracker. Unduh ulang dari Drive tim."
   config="$(cd "$(dirname "$config")" && pwd)/$(basename "$config")"
 fi
 cd "$(dirname "$0")"
 
 # Alamat sheet ada di config.json, bukan di app, karena repo-nya publik.
+# $1 = folder data app.
 pasang_config() {
+  if [ -z "$config" ] && [ ! -f "$1/config.json" ]; then
+    unduhan="$(xdg-user-dir DOWNLOAD 2>/dev/null || true)"
+    config="$(ls -t "${unduhan:-$HOME/Downloads}"/"Aethen Time Tracker - Config"*.json 2>/dev/null | head -n 1 || true)"
+    if [ -z "$config" ]; then
+      echo "PERLU: file config belum terpasang. Ambil 'Aethen Time Tracker - Config.json' dari Google Drive tim dengan tool Drive apa pun yang agent punya (MCP, connector, dll.; ID file 1xI33ALpzW2GdP8zZupOonc51xeKLPsvI), simpan isinya apa adanya ke sebuah file, lalu jalankan lagi dengan --config <file>. Tidak ada tool Drive: minta user mengunduhnya ke folder Downloads, lalu jalankan lagi." >&2
+      exit 3
+    fi
+  fi
   if [ -n "$config" ]; then
+    cek_config "$config"
     mkdir -p "$1"
     cp "$config" "$1/config.json"
     chmod 600 "$1/config.json"
   fi
-  [ -f "$1/config.json" ] || gagal "file config belum ada. Unduh 'Aethen Time Tracker - Config.json' dari Drive tim (02 · Workspace › Ops › Aethen Time Tracker - App), lalu jalankan lagi dengan --config <file>."
 }
 
 case "$(uname -s)" in

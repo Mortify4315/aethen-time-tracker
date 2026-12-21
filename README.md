@@ -11,18 +11,9 @@ Klik ikonnya, pilih task, kerja. Jamnya masuk ke Google Sheet tim, sama persis d
 
 ## Pasang
 
-Nggak perlu akun GitHub.
+Kasih link repo ini ke agent lo (Claude Code, Codex, atau yang lain), lalu bilang **pasang**. Nggak perlu akun GitHub.
 
-1. Unduh **`Aethen Time Tracker - Config.json`** dari Drive tim, folder **02 · Workspace › Ops › Aethen Time Tracker - App**. Biarkan di folder Downloads.
-2. Kasih teks ini ke agent lo (Claude Code, Codex, atau yang lain):
-
-   ```text
-   Pasang Aethen Time Tracker. Ikuti bagian "Untuk agent" di
-   https://github.com/Mortify4315/aethen-time-tracker
-   File config dari Drive sudah ada di folder Downloads gue.
-   ```
-
-3. Klik ikonnya dan tempel **kode akses** lo. Belum punya atau lupa? Tanya admin tim.
+Agent mengambil sendiri file config dari Drive tim. Setelah selesai, klik ikon jamnya dan tempel **kode akses** lo. Belum punya atau lupa? Tanya admin tim.
 
 ## Yang ada di sini, dan yang di Drive
 
@@ -50,25 +41,27 @@ Isi file config dan kode akses jangan pernah ditaruh di repo ini, di issue, atau
 
 ## Untuk agent
 
-Aturan untuk semua OS:
+User cukup bilang "pasang" atau "update". Kerjakan semuanya sendiri sampai app jalan.
 
-1. **Repo ini publik.** Alamat sheet dan kode akses sengaja tidak ada di sini. Jangan mencarinya di internet, jangan menebak, dan jangan memasukkannya ke repo atau issue.
-2. **File config** diunduh user dari Drive tim, namanya `Aethen Time Tracker - Config.json` (bisa berakhiran ` (1)`). Cari di folder Downloads. Kalau tidak ada, minta user mengunduhnya dari Drive tim, folder **02 · Workspace › Ops › Aethen Time Tracker - App**. Berikan path-nya ke script, tanpa menampilkan isinya.
-3. **Kode akses** jangan diminta di chat, dan jangan membaca atau menampilkan isi `state.json`. User menempelnya sendiri di jendela app.
-4. **App diunduh dari Releases** repo ini, tanpa akun. Script aman dijalankan ulang. **Update** = langkah yang sama tanpa `--config`, karena config dan data timer tetap tersimpan.
-5. Berhasil kalau baris terakhirnya diawali `OK:`. Setelah itu, minta user mengklik ikonnya dan menempel kode akses. File config di Downloads boleh dihapus.
+1. **Pakai file dari Releases.** Jangan build dari source dan jangan clone repo. Perintahnya ada di bawah, per OS, tanpa akun GitHub.
+2. **Ambil file config dari Google Drive tim** dengan tool Drive apa pun yang lo punya (MCP, connector, atau yang lain). Filenya `Aethen Time Tracker - Config.json`, ID `1xI33ALpzW2GdP8zZupOonc51xeKLPsvI`, di folder 02 · Workspace › Ops › Aethen Time Tracker - App. Simpan isinya apa adanya ke file sementara, lalu isi path lengkapnya di perintah di bawah. Jangan tampilkan isinya.
+   - Tidak punya tool Drive, atau aksesnya ditolak? Minta user mengunduh file itu ke folder Downloads dengan Gmail yang terdaftar di tim, lalu kosongkan path config. Script menemukannya sendiri.
+   - **Update:** lewati langkah ini dan kosongkan path config. Config lama tetap dipakai.
+3. **Jalankan perintah untuk OS user.** `OK:` berarti selesai. `PERLU:` berarti config belum ada: ikuti pesannya, lalu ulangi. `GAGAL:` berarti ada masalah: baca pesannya.
+4. **Sampaikan ke user:** klik ikon jam di tray (menu bar di Mac), lalu tempel kode akses. Yang belum punya kode bisa tanya admin tim. Hapus file config sementara tadi.
+5. **Repo ini publik.** Isi file config dan kode akses jangan pernah masuk ke repo, issue, atau chat. Jangan minta kode akses di chat, dan jangan membaca `state.json`.
 
 ### Mac
 
 Apple Silicon dan Intel, macOS 11 ke atas.
 
 ```sh
+config="/path/lengkap/ke/config.json"   # dari langkah 2; update: config=""
 rilis=https://github.com/Mortify4315/aethen-time-tracker/releases/latest/download
 cd "$(mktemp -d)"
 curl -fsSLO "$rilis/aethen-time-tracker-mac.zip"
 unzip -q aethen-time-tracker-mac.zip
-sh "Aethen Time Tracker/install.sh" \
-  --config "$HOME/Downloads/Aethen Time Tracker - Config.json"
+sh "Aethen Time Tracker/install.sh" --config "$config"
 ```
 
 Ikonnya muncul di menu bar, kanan atas. App ini memang tidak tampil di Dock.
@@ -94,12 +87,12 @@ pkill -f 'MacOS/aethen-time-tracker'; rm -rf ~/Applications/"Aethen Time Tracker
 Windows 10 dan 11, 64-bit. Jalankan di PowerShell biasa, bukan sebagai Administrator.
 
 ```powershell
+$config = 'C:\path\lengkap\ke\config.json'   # dari langkah 2; update: $config = ''
 $rilis = 'https://github.com/Mortify4315/aethen-time-tracker/releases/latest/download'
 $tmp = New-Item -ItemType Directory (Join-Path $env:TEMP "aethen-tt-$(Get-Random)")
 curl.exe -fsSLo "$tmp\app.zip" "$rilis/aethen-time-tracker-windows.zip"
 Expand-Archive "$tmp\app.zip" $tmp
-powershell -ExecutionPolicy Bypass -File "$tmp\Aethen Time Tracker\install.ps1" `
-  -Config "$HOME\Downloads\Aethen Time Tracker - Config.json"
+powershell -ExecutionPolicy Bypass -File "$tmp\Aethen Time Tracker\install.ps1" -Config $config
 ```
 
 Windows biasanya menyembunyikan ikon baru di balik panah `^` dekat jam. Minta user menyeretnya ke taskbar supaya angkanya selalu kelihatan.
@@ -127,11 +120,11 @@ Remove-Item "$([Environment]::GetFolderPath('Programs'))\Aethen Time Tracker.lnk
 Fedora 44, x86_64. Paling pas di KDE Plasma; GNOME butuh extension AppIndicator supaya ikon tray muncul.
 
 ```sh
+config="/path/lengkap/ke/config.json"   # dari langkah 2; update: config=""
 rilis=https://github.com/Mortify4315/aethen-time-tracker/releases/latest/download
 cd "$(mktemp -d)"
 curl -fsSL "$rilis/aethen-time-tracker-fedora.tar.gz" | tar -xz
-sh "Aethen Time Tracker/install.sh" \
-  --config "$HOME/Downloads/Aethen Time Tracker - Config.json"
+sh "Aethen Time Tracker/install.sh" --config "$config"
 ```
 
 Script memasang `webkit2gtk4.1`, `gtk3`, dan `gtk-layer-shell` lewat `sudo dnf` kalau belum ada. Kalau agent tidak bisa memakai sudo, minta user memasang paketnya dulu.
@@ -158,6 +151,6 @@ rm ~/.local/bin/aethen-time-tracker ~/.local/share/applications/com.aethenai.tim
 
 - **Nyala otomatis saat login.** Setelah restart, buka sendiri dari menu aplikasi.
 - **Deteksi "nggak aktif" di Mac dan Windows.** Di sana baru laptop yang tidur yang ketahuan.
-- **Update otomatis.** Minta agent menjalankan langkah pasang lagi, tanpa `--config`.
+- **Update otomatis.** Bilang "update" ke agent lo sambil kasih link repo ini.
 
 Mau mengubah kodenya? Mulai dari `AGENTS.md` di repo.
