@@ -91,7 +91,7 @@ fn check(app: &AppHandle, base: Option<&str>) -> R {
     }
 
     // Jangan menutup jendela yang sedang dipakai.
-    while app.get_webview_window("popup").is_some() {
+    while app.get_webview_window("popup").is_some_and(|w| w.is_visible().unwrap_or(false)) {
         std::thread::sleep(Duration::from_secs(5));
     }
     swap(&new, &target)?;

@@ -1,4 +1,5 @@
 //! Jendela kecil di dekat ikon. Dibuat saat dibuka dan dihancurkan saat ditutup, supaya memori webview lepas.
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent};
@@ -21,6 +22,11 @@ fn log(m: impl FnOnce() -> String) {
 pub struct Popup {
     at: Mutex<Option<PhysicalPosition<f64>>>,
     closed: Mutex<Option<Instant>>,
+    /// Sudah tampil, dan sejak itu sudah pernah dapat fokus. Baru setelah itu kehilangan fokus berarti
+    /// user mengklik tempat lain. Sebelumnya, di Windows WebView2 bisa melepas fokus selagi jendela
+    /// masih tersembunyi, dan jendelanya tertutup sebelum sempat tampil.
+    shown: AtomicBool,
+    armed: AtomicBool,
 }
 
 pub fn toggle(app: &AppHandle, at: Option<PhysicalPosition<f64>>) {
@@ -36,9 +42,11 @@ pub fn toggle(app: &AppHandle, at: Option<PhysicalPosition<f64>>) {
     if at.is_some() {
         *p.at.lock().unwrap() = at;
     }
+    p.shown.store(false, Ordering::SeqCst);
+    p.armed.store(false, Ordering::SeqCst);
     let app = app.clone();
     std::thread::spawn(move || {
-        let w = WebviewWindowBuilder::new(&app, "popup", WebviewUrl::default())
+        let b = WebviewWindowBuilder::new(&app, "popup", WebviewUrl::default())
             .title("Aethen Time Tracker")
             .inner_size(W, 150.0)
             .decorations(false)
@@ -47,16 +55,21 @@ pub fn toggle(app: &AppHandle, at: Option<PhysicalPosition<f64>>) {
             .resizable(false)
             .skip_taskbar(true)
             .always_on_top(true)
-            .visible(false)
-            .build();
-        match w {
+            .visible(false);
+        // Jangan ambil fokus selagi tersembunyi; fokus diberikan saat tampil (`place`).
+        #[cfg(windows)]
+        let b = b.focused(false);
+        match b.build() {
             Ok(w) => {
                 log(|| "dibuat".into());
                 let app = app.clone();
                 w.on_window_event(move |e| {
                     if let WindowEvent::Focused(f) = e {
                         log(|| format!("fokus {f}"));
-                        if !f {
+                        let p = app.state::<Popup>();
+                        if *f && p.shown.load(Ordering::SeqCst) {
+                            p.armed.store(true, Ordering::SeqCst);
+                        } else if !f && p.armed.load(Ordering::SeqCst) {
                             close(&app);
                         }
                     }
@@ -78,7 +91,10 @@ pub fn close(app: &AppHandle) {
 pub fn show(app: &AppHandle, height: f64) {
     let Some(w) = app.get_webview_window("popup") else { return };
     let at = *app.state::<Popup>().at.lock().unwrap();
+    let h = app.clone();
     let _ = w.clone().run_on_main_thread(move || {
+        h.state::<Popup>().shown.store(true, Ordering::SeqCst);
+        log(|| format!("siap, tinggi {height}"));
         if let Err(e) = place(&w, at, height) {
             eprintln!("posisi jendela gagal: {e}");
         }

@@ -144,13 +144,28 @@ jobs:
           if ($LASTEXITCODE -ne 3) { throw 'Tanpa config harusnya keluar dengan kode 3 (PERLU)' }
           powershell -ExecutionPolicy Bypass -File '../uji/Aethen Time Tracker/install.ps1' -Config ../config-contoh.json
           if ($LASTEXITCODE -ne 0) { throw 'Pemasangan gagal' }
-          Start-Process "$env:LOCALAPPDATA\Programs\Aethen Time Tracker\aethen-time-tracker.exe"; Start-Sleep 6 # buka jendelanya
+          # Jendela dibuka lewat membuka app dua kali, dan jejaknya dicatat (AETHEN_LOG).
+          $exe = "$env:LOCALAPPDATA\Programs\Aethen Time Tracker\aethen-time-tracker.exe"
+          Get-Process aethen-time-tracker | Stop-Process -Force; Start-Sleep 1
+          $env:AETHEN_LOG = '1'
+          Start-Process $exe -RedirectStandardError ../app.log; Start-Sleep 6
+          Start-Process $exe; Start-Sleep 5
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
           $im = New-Object Drawing.Bitmap $b.Width, $b.Height
           [Drawing.Graphics]::FromImage($im).CopyFromScreen(0, 0, 0, 0, $im.Size)
           $im.Save("$(Resolve-Path ..)\layar.png")
-          Get-Process aethen-time-tracker | Stop-Process -Force
+          # Klik di luar: jendela harus menutup.
+          Add-Type -Namespace Uji -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
+          [Uji.Mouse]::SetCursorPos(300, 300) | Out-Null; [Uji.Mouse]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Uji.Mouse]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep 2
+          Get-Process aethen-time-tracker | Stop-Process -Force; Start-Sleep 1
+          $log = Get-Content -Raw ../app.log; $log
+          # Urutan yang benar: tampil, dapat fokus, lalu baru tertutup setelah klik di luar.
+          # Dulu WebView2 melepas fokus selagi jendela tersembunyi, dan jendelanya tertutup sebelum tampil.
+          $t = $log.IndexOf('terlihat Ok(true)'); $f = $log.IndexOf('fokus true', [Math]::Max($t, 0)); $c = $log.IndexOf('ditutup')
+          if ($t -lt 0) { throw 'Jendela tidak tampil' }
+          if ($f -lt 0) { throw 'Jendela tidak dapat fokus setelah tampil' }
+          if ($c -lt $f) { throw 'Jendela tertutup sebelum diklik di luar, atau tidak tertutup sama sekali' }
       - name: Update otomatis, seperti di laptop yang masih memakai versi lama
         run: |
           $v = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
