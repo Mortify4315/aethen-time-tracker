@@ -153,8 +153,11 @@ jobs:
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
           $im = New-Object Drawing.Bitmap $b.Width, $b.Height
-          # CaptureBlt: tanpa ini jendela transparan (kartunya) tidak ikut terekam.
-          [Drawing.Graphics]::FromImage($im).CopyFromScreen(0, 0, 0, 0, $im.Size, [Drawing.CopyPixelOperation]'SourceCopy, CaptureBlt')
+          # SRCCOPY | CAPTUREBLT: tanpa CAPTUREBLT jendela transparan (kartunya) tidak ikut terekam.
+          Add-Type -Namespace Uji -Name Gdi -MemberDefinition '[DllImport("gdi32.dll")] public static extern bool BitBlt(IntPtr d, int x, int y, int w, int h, IntPtr s, int sx, int sy, int op); [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h); [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);'
+          $g = [Drawing.Graphics]::FromImage($im); $hd = $g.GetHdc(); $sd = [Uji.Gdi]::GetDC([IntPtr]::Zero)
+          [Uji.Gdi]::BitBlt($hd, 0, 0, $b.Width, $b.Height, $sd, 0, 0, 0x40CC0020) | Out-Null
+          [Uji.Gdi]::ReleaseDC([IntPtr]::Zero, $sd) | Out-Null; $g.ReleaseHdc($hd); $g.Dispose()
           $im.Save("$(Resolve-Path ..)\layar.png")
           # Klik di luar: jendela harus menutup.
           Add-Type -Namespace Uji -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, UIntPtr e);'
