@@ -11,11 +11,17 @@ Mau **memasang** app-nya? Baca `README.md`. File ini untuk yang mengubah kodenya
 ## Cara kerja
 Timer tim di system tray (menu bar di Mac). Menulis ke tab **Log** yang sama dengan extension, lewat `Code.gs` milik extension. Extension tidak ada di repo ini, karena isinya kode akses tim. Extension dan app boleh dipakai bareng: satu orang tetap satu timer. App membaca sheet saat dibuka dan tiap 2 menit; extension tiap sekitar 10 menit. Status "dijeda" cuma terlihat di tempat timer itu dijeda.
 
-## Status (21 Des 2026)
+## Status (24 Des 2026)
 - Linux (KDE Wayland): sudah dipakai sehari-hari. Binary di `~/.local/bin/aethen-time-tracker`, data di `~/.local/share/com.aethenai.timetracker/state.json`.
-- Mac dan Windows: dibuat dan dinyalakan di GitHub Actions, belum dites di laptop orang. `idle.rs` belum punya deteksi nggak aktif di sana (baru laptop tidur), dan notifikasinya belum punya tombol.
+- Mac dan Windows: dibuat dan dinyalakan di GitHub Actions, belum dites di laptop orang. Deteksi nggak aktif di sana (`idle.rs`) dites di Actions (`membaca_sistem_asli`), belum di laptop orang. Notifikasinya belum punya tombol; jawabannya lewat jendela.
 - Nyala saat login lewat `tauri-plugin-autostart` (`State.autostart`, bawaan nyala; path ditulis ulang tiap app nyala). Pengingat "Timer belum jalan" sekali per sesi: 10 menit setelah app dibuka, laptop bangun, atau user kembali dari nggak aktif, kalau belum ada timer (`remind` di `main.rs`). Tes yang menjalankan app harus memakai state dengan `"autostart": false`, supaya tidak menulis entri autostart sungguhan.
 - Update otomatis sejak 0.1.4 (`update.rs`): 20 detik setelah nyala lalu tiap 6 jam, app membaca `releases/latest` lewat API GitHub (tanpa token), mengunduh paket OS-nya, mengecek app barunya dengan `--versi`, menunggu jendela tertutup, menukar dirinya (`.baru` → tempatnya, yang lama jadi `.lama` dan dihapus app baru), lalu menyala ulang dengan `--setelah-update`. Linux di dalam service systemd menyala ulang lewat `systemd-run` (unit `aethen-timer-<detik>`), Mac lewat `open -n`. Config dan `state.json` tidak tersentuh. Versi 0.1.3 ke bawah belum punya ini: orangnya perlu sekali bilang "update" ke agent.
+- **Jeda dan lanjut otomatis** (`State::check` di `core.rs`, menggantikan pertanyaan "Potong & lanjut", sejak 0.1.6; extension masih memakai aturan lama):
+  - Nggak ada gerakan 30 menit (`pauseMin`, bisa 10/15/30/60): timer dijeda, mundur ke gerakan terakhir. Diam sebelum laptop tidur ikut dibuang.
+  - Balik: lanjut sendiri setelah aktivitas 75 detik, dihitung sejak balik. Sekali kesenggol tidak dianggap balik; dua aktivitas dalam 5 menit dianggap balik.
+  - Tidak lanjut sendiri kalau user yang menjeda. Pergi lebih dari 3 jam atau sudah ganti hari: ditanya "Mau lanjut?".
+  - Waktu yang dibuang disimpan di `skipped`. "Hitung semua" mengirimnya sebagai entri baru, karena Code.gs tidak mengubah jam selesai yang sudah terisi.
+  - Video atau meeting yang menahan layar nyala dianggap aktif: Wayland mengurusnya sendiri, Mac lewat `PreventUserIdleDisplaySleep`, Windows lewat `ES_DISPLAY_REQUIRED`. App "keep awake" (Caffeine, PowerToys Awake) juga membuat timer tidak pernah dijeda.
 - Belum ada: shortcut keyboard.
 
 ## Kode sumber
@@ -26,7 +32,7 @@ Timer tim di system tray (menu bar di Mac). Menulis ke tab **Log** yang sama den
 - Tema seru-seruan "jambu biji": menu klik kanan ikon "Jangan diklik" / "Balik normal", gayanya di `ui/jambu.css`, tersimpan di `state.json`. Tiga tema di atas tidak boleh terpengaruh.
 - Hindari `<select>` dan input tanggal di `ui/`: popup-nya merebut fokus, dan jendela menutup sendiri.
 - Jendela menutup saat kehilangan fokus, tapi baru setelah tampil dan sempat dapat fokus (`shown`/`armed` di `popup.rs`). Di Windows, WebView2 mengambil lalu melepas fokus selagi jendela masih tersembunyi; sampai 0.1.4 itu dianggap klik di luar, dan jendelanya tertutup sebelum tampil. Di Windows jendela juga dibuat dengan `focused(false)`.
-- Ikon tray (sama di semua tema): abu-abu + jam = belum mulai, putih + angka = jalan, putih + garis dua = dijeda, merah `?` = ada waktu nggak aktif yang perlu dijawab. Dibuat `src-tauri/icons/buat.py`.
+- Ikon tray (sama di semua tema): abu-abu + jam = belum mulai, putih + angka = jalan, putih + garis dua = dijeda. Dibuat `src-tauri/icons/buat.py`.
 - Semua PNG di `icons/` harus 8-bit. PNG 16-bit membuat jendela gagal dibuat di Mac ("invalid icon"), walau di Linux tetap jalan.
 
 ## Build dan tes

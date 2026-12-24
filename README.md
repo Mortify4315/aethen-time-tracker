@@ -33,7 +33,6 @@ Isi file config jangan pernah ditaruh di repo ini, di issue, atau di chat.
 | <img src="assets/readme/ikon-mati.png" width="36" alt="Jam abu-abu"> | Belum ada timer |
 | <img src="assets/readme/ikon-jalan.png" width="36" alt="Angka 1:24"> | Jalan, sudah 1 jam 24 menit |
 | <img src="assets/readme/ikon-jeda.png" width="36" alt="Garis dua"> | Dijeda |
-| <img src="assets/readme/ikon-tanya.png" width="36" alt="Tanda tanya merah"> | Ada waktu nggak aktif yang perlu lo jawab |
 
 - **Klik kiri** membuka timer. **Klik kanan** membuka menu: jeda, stop, dan ganti tema.
 - **Klik pita hari ini** untuk melihat rincian, menambah jam manual, atau membetulkan timer yang lupa di-stop.

@@ -60,10 +60,13 @@ function chips(id, isi, dipilih, klik) {
   $(id).replaceChildren(...isi.map((t) => { const b = el('button', { type: 'button', onclick: () => klik(t) }, String(t)); b.setAttribute('aria-pressed', t === dipilih); return b; }));
 }
 
+/** Waktu nggak aktif yang ditampilkan: yang sedang dijeda dulu (tanpa `to`), lalu yang sudah lewat. */
+const jeda = () => (S.away && S.paused ? { from: S.away.from } : S.skipped[0] && { from: S.skipped[0].start, to: S.skipped[0].end });
+
 function render(s) {
   if (s) S = s;
   if (!S) return;
-  const cur = S.running || S.paused, masuk = !S.connected || gantiKode, g = S.gap, pakaiNama = S.people.length > 0;
+  const cur = S.running || S.paused, masuk = !S.connected || gantiKode, g = jeda(), pakaiNama = S.people.length > 0;
   document.body.classList.toggle('jambu', S.jambu);
   document.body.dataset.tema = S.theme;
   $('sapa').hidden = masuk || !!cur;
@@ -78,14 +81,16 @@ function render(s) {
     if (pakaiNama) chips('orangPilih', S.people, S.connected ? S.person : null, pilihOrang);
     return void ($('lain').hidden = true);
   }
-  if (!cur || g) pilih = false;
+  if (!cur) pilih = false;
 
-  if (g) { $('gapJudul').textContent = `Lo nggak aktif ${hm(g.from)} sampai ${hm(g.to)} (${dur(g.to - g.from)}). Mau dihitung?`; $('gapStop').textContent = `Stop di ${hm(g.from)}`; }
+  if (g) {
+    $('gapJudul').textContent = g.to ? `Nggak aktif ${hm(g.from)} sampai ${hm(g.to)} (${dur(g.to - g.from)}), nggak dihitung.` : `Dijeda sejak ${hm(g.from)}, nggak ada gerakan.`;
+    $('gapOke').hidden = !g.to; // selagi dijeda, lanjutnya lewat tombol play
+  }
   if (cur) {
     $('timer').classList.toggle('diam', !S.running);
     $('task').textContent = label(cur);
     $('ganti').setAttribute('aria-expanded', pilih);
-    $('ganti').disabled = $('toggle').disabled = $('stop').disabled = !!g;
     $('toggle').title = S.running ? 'Jeda' : 'Lanjut';
     $('toggle').setAttribute('aria-label', $('toggle').title);
     $('ikJeda').toggleAttribute('hidden', !S.running); $('ikLanjut').toggleAttribute('hidden', !!S.running);
@@ -109,8 +114,8 @@ function render(s) {
   $('ditolak').hidden = !S.rejected.length;
   $('ditolakIsi').textContent = S.rejected.length ? `Ditolak sheet: ${S.rejected.map((r) => `${label(r)} ${hm(r.start)} (${r.error})`).join(', ')}` : '';
 
-  $('lupa').hidden = !S.running || !!g;
-  if (!S.running || g) buka('telat', 'lupa', false);
+  $('lupa').hidden = !S.running;
+  if (!S.running) buka('telat', 'lupa', false);
   chips('idle', [10, 15, 30, 60], S.idleMin, (min) => send('idle_min', { min }));
   chips('auto', ['Ya', 'Tidak'], S.autostart ? 'Ya' : 'Tidak', (v) => send('autostart', { on: v === 'Ya' }));
   chips('tema', ['Grafit', 'Hijau', 'Putih'], S.jambu ? '' : S.theme[0].toUpperCase() + S.theme.slice(1), (t) => send('theme', { name: t.toLowerCase() }));
@@ -153,7 +158,8 @@ $('ganti').onclick = () => { pilih = !pilih; render(); };
 $('hari').onclick = () => { buka('rinci', 'hari'); $('list').dataset.sig = ''; tick(); simpanDraf(); };
 $('sync').onclick = () => core.invoke('opened');
 $('buang').onclick = () => send('drop_rejected');
-document.querySelectorAll('[data-gap]').forEach((b) => { b.onclick = () => send('gap', { mode: b.dataset.gap, from: S.gap.from }); });
+$('gapHitung').onclick = () => send('skip', { from: jeda().from, count: true });
+$('gapOke').onclick = () => send('skip', { from: jeda().from, count: false });
 $('note').oninput = () => S.running && send('note', { id: S.running.id, text: $('note').value });
 $('note').onkeydown = (e) => { if (e.key === 'Enter') $('note').blur(); };
 $('lain').onsubmit = (e) => { e.preventDefault(); mulai('Other', $('lainIsi').value.trim()); };

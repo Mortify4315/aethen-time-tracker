@@ -9,7 +9,7 @@ mod popup;
 mod sheet;
 mod update;
 
-use crate::core::{Entry, Gap, Rejected, Res, State, Sync, Timer, MIN};
+use crate::core::{Away, Entry, Event, Rejected, Res, State, Sync, Timer, MIN};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -36,9 +36,9 @@ struct App {
     stop: MenuItem<Wry>,
     jambu: MenuItem<Wry>,
     themes: Vec<CheckMenuItem<Wry>>,
-    /// Notifikasi "waktu ini mau dihitung?" yang masih tampil.
+    /// Notifikasi nggak aktif yang masih tampil: (mulai nggak aktif, bertanya "Mau lanjut?", nomor notifikasi).
     #[cfg(target_os = "linux")]
-    asked: Mutex<Vec<u32>>,
+    asked: Mutex<Vec<(i64, bool, u32)>>,
 }
 
 pub fn now() -> i64 {
@@ -54,7 +54,10 @@ struct View {
     tasks: Vec<String>,
     running: Option<Timer>,
     paused: Option<Timer>,
-    gap: Option<Gap>,
+    /// Sedang dijeda otomatis.
+    away: Option<Away>,
+    /// Waktu nggak aktif yang masih bisa dihitung.
+    skipped: Vec<Entry>,
     pending: usize,
     rejected: Vec<Rejected>,
     log: Vec<Entry>,
@@ -70,7 +73,7 @@ struct View {
 fn view_of(s: &State) -> View {
     let s = s.clone();
     View {
-        connected: !s.key.is_empty(), person: s.person, tasks: s.tasks, running: s.running, paused: s.paused, gap: s.gaps.first().copied(),
+        connected: !s.key.is_empty(), person: s.person, tasks: s.tasks, running: s.running, paused: s.paused, away: s.away, skipped: s.skipped,
         pending: s.queue.len(), rejected: s.rejected, log: s.log, sync: s.sync, idle_min: s.idle_min, jambu: s.jambu, theme: s.theme,
         people: s.people.into_iter().map(|p| p.0).collect(), autostart: s.autostart,
     }
@@ -89,9 +92,7 @@ fn change<T>(app: &AppHandle, f: impl FnOnce(&mut State) -> Res<T>) -> Res<T> {
     };
     paint(app, &new);
     #[cfg(target_os = "linux")]
-    if new.gaps.is_empty() {
-        close_asked(app);
-    }
+    close_asked(app, &new);
     let _ = app.emit("state", view_of(&new));
     Ok(out)
 }
@@ -116,11 +117,10 @@ fn paint(app: &AppHandle, s: &State) {
     let t = s.running.as_ref().or(s.paused.as_ref());
     let tip = match (t, min) {
         _ if s.key.is_empty() => "Belum tersambung".to_string(),
-        _ if !s.gaps.is_empty() => "Ada waktu nggak aktif yang perlu dicek".to_string(),
-        (Some(t), Some(m)) => format!("{}: {}:{:02}{}", if t.other.is_empty() { &t.task_type } else { &t.other }, m / 60, m % 60, if s.running.is_some() { "" } else { " (dijeda)" }),
+        (Some(t), Some(m)) => format!("{}: {}:{:02}{}", if t.other.is_empty() { &t.task_type } else { &t.other }, m / 60, m % 60, if s.running.is_some() { "" } else if s.away.is_some() { " (dijeda, nggak ada gerakan)" } else { " (dijeda)" }),
         _ => "Timer belum jalan".to_string(),
     };
-    let ready = t.is_some() && s.gaps.is_empty();
+    let ready = t.is_some();
     let _ = a.toggle.set_text(if s.running.is_some() { "Jeda" } else { "Lanjut" });
     let _ = a.toggle.set_enabled(ready);
     let _ = a.stop.set_enabled(ready);
@@ -129,11 +129,11 @@ fn paint(app: &AppHandle, s: &State) {
         let _ = m.set_checked(!s.jambu && s.theme == t.0);
     }
     if let Some(tray) = app.tray_by_id("timer") {
-        let _ = tray.set_icon(Some(if s.gaps.is_empty() { icon::draw(min, s.running.is_some(), s.jambu) } else { icon::ask() }));
+        let _ = tray.set_icon(Some(icon::draw(min, s.running.is_some(), s.jambu)));
         let _ = tray.set_tooltip(Some(&tip));
         // Mac mewarnai sendiri ikon satu warna supaya cocok dengan menu bar.
         #[cfg(target_os = "macos")]
-        let _ = tray.set_icon_as_template(!s.jambu && s.gaps.is_empty());
+        let _ = tray.set_icon_as_template(!s.jambu);
     }
 }
 
@@ -184,15 +184,18 @@ fn check_activity(app: &AppHandle, back: Option<i64>) {
     {
         let a = app.state::<App>();
         let mut s = a.state.lock().unwrap();
-        if s.running.is_none() {
+        if s.running.is_none() && s.away.is_none() {
             s.last_seen = now();
             s.idle_since = None;
             return;
         }
     }
     let idle = back.or_else(idle::from);
-    match change(app, |s| Ok(s.check(idle, back.is_some() || idle.is_none(), now()))) {
-        Ok(Some(g)) => ask(app, g),
+    match change(app, |s| Ok(s.check(idle, back.is_some(), now()))) {
+        Ok(Some(e)) => {
+            tell(app, e);
+            let _ = app.state::<App>().wake.send(Wake::Now);
+        }
         Ok(None) => {}
         Err(e) => eprintln!("{e}"),
     }
@@ -211,26 +214,41 @@ fn restyle(app: &AppHandle, f: impl FnOnce(&mut State) -> Res) -> Res {
     Ok(())
 }
 
-/// Notifikasi "waktu ini mau dihitung?". Jawabannya juga bisa lewat jendela.
-fn ask(app: &AppHandle, g: Gap) {
+/// Notifikasi hasil deteksi nggak aktif. Jawabannya juga bisa lewat jendela.
+fn tell(app: &AppHandle, e: Event) {
     use chrono::{Local, TimeZone};
     let hm = |t| Local.timestamp_millis_opt(t).unwrap().format("%H:%M").to_string();
+    let (title, body, from) = match e {
+        Event::Paused => return, // orangnya nggak ada
+        Event::Resumed { from, to } => ("Timer lanjut lagi", format!("{} sampai {} nggak dihitung, karena nggak ada gerakan.", hm(from), hm(to)), from),
+        Event::Ask { from } => ("Mau lanjut?", format!("Timer dijeda sejak {}, waktu lo mulai nggak aktif.", hm(from)), from),
+    };
+    let ask = matches!(e, Event::Ask { .. });
+    eprintln!("nggak aktif: {title}");
     let mut n = notify_rust::Notification::new();
-    n.appname("Aethen Time Tracker").summary("Timer masih jalan waktu lo nggak aktif").body(&format!("{} sampai {}. Waktu ini mau dihitung?", hm(g.from), hm(g.to)));
+    n.appname("Aethen Time Tracker").summary(title).body(&body);
     let app = app.clone();
     std::thread::spawn(move || {
         #[cfg(target_os = "linux")]
         {
-            n.icon("appointment-soon").action("default", "Buka").action("cut", "Potong & lanjut").action("keep", "Hitung semua").timeout(notify_rust::Timeout::Never);
+            n.icon("appointment-soon").action("default", "Buka");
+            if ask {
+                n.action("lanjut", "Lanjut").timeout(notify_rust::Timeout::Never);
+            }
+            n.action("hitung", "Hitung semua");
             match n.show() {
                 Ok(h) => {
-                    app.state::<App>().asked.lock().unwrap().push(h.id());
-                    h.wait_for_action(|x| match x {
-                    "default" => popup::toggle(&app, None),
-                    "cut" | "keep" => {
-                        let _ = act(&app, Wake::Now, |s| s.gap(x, g.from, now()));
-                    }
-                    _ => {}
+                    app.state::<App>().asked.lock().unwrap().push((from, ask, h.id()));
+                    h.wait_for_action(|x| {
+                        let r = match x {
+                            "default" => Ok(popup::toggle(&app, None)),
+                            "lanjut" => act(&app, Wake::Now, |s| if s.away.is_some_and(|a| a.from == from) { s.toggle(now()) } else { Ok(()) }),
+                            "hitung" => act(&app, Wake::Now, |s| s.skip(from, true, now())),
+                            _ => Ok(()),
+                        };
+                        if let Err(e) = r {
+                            eprintln!("{e}");
+                        }
                     })
                 }
                 Err(e) => eprintln!("notifikasi gagal: {e}"),
@@ -238,15 +256,17 @@ fn ask(app: &AppHandle, g: Gap) {
         }
         #[cfg(not(target_os = "linux"))]
         {
-            let _ = (n.show(), &app);
+            let _ = (n.show(), &app, from, ask);
         }
     });
 }
 
 /// Sudah dijawab: tutup notifikasinya.
 #[cfg(target_os = "linux")]
-fn close_asked(app: &AppHandle) {
-    let ids = std::mem::take(&mut *app.state::<App>().asked.lock().unwrap());
+fn close_asked(app: &AppHandle, s: &State) {
+    let open = |from: i64, ask: bool| s.away.is_some_and(|a| a.from == from) || (!ask && s.skipped.iter().any(|e| e.start == from));
+    let mut ids = vec![];
+    app.state::<App>().asked.lock().unwrap().retain(|&(from, ask, id)| open(from, ask) || { ids.push(id); false });
     if ids.is_empty() {
         return;
     }
@@ -288,8 +308,8 @@ fn manual(app: AppHandle, entry: Entry) -> Res {
     act(&app, Wake::Now, |s| s.manual(entry, now()))
 }
 #[tauri::command]
-fn gap(app: AppHandle, mode: String, from: i64) -> Res {
-    act(&app, Wake::Now, |s| s.gap(&mode, from, now()))
+fn skip(app: AppHandle, from: i64, count: bool) -> Res {
+    act(&app, Wake::Now, |s| s.skip(from, count, now()))
 }
 #[tauri::command]
 fn drop_rejected(app: AppHandle) -> Res {
@@ -389,7 +409,7 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| popup::toggle(app, None)))
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
-        .invoke_handler(tauri::generate_handler![view, opened, start, toggle, stop, note, manual, gap, drop_rejected, idle_min, theme, connect, choose, autostart, hide, ready])
+        .invoke_handler(tauri::generate_handler![view, opened, start, toggle, stop, note, manual, skip, drop_rejected, idle_min, theme, connect, choose, autostart, hide, ready])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -471,7 +491,9 @@ fn main() {
                         (since, reminded) = (now(), false);
                     }
                     was_idle = idle_now;
-                    if n % 60 == 0 || slept {
+                    // Selama dijeda otomatis dicek lebih sering, supaya timer cepat lanjut begitu user balik.
+                    let away = h.state::<App>().state.lock().unwrap().away.is_some_and(|a| !a.asked);
+                    if n % 60 == 0 || slept || (away && !idle_now && n % 5 == 0) {
                         check_activity(&h, None);
                     }
                     if slept {
@@ -481,7 +503,7 @@ fn main() {
                     let s = h.state::<App>().state.lock().unwrap().clone();
                     if s.running.is_some() || s.paused.is_some() {
                         reminded = true; // sesi ini sudah tercatat
-                    } else if !reminded && !idle_now && !s.key.is_empty() && s.gaps.is_empty() && now() - since >= REMIND_AFTER {
+                    } else if !reminded && !idle_now && !s.key.is_empty() && now() - since >= REMIND_AFTER {
                         reminded = true;
                         remind(&h);
                     }

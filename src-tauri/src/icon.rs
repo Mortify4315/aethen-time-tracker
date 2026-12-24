@@ -49,11 +49,6 @@ fn draw_jambu(min: Option<u64>, running: bool) -> Image<'static> {
     Image::new_owned(px, N as u32, N as u32)
 }
 
-/// Ada waktu nggak aktif yang perlu dijawab.
-pub fn ask() -> Image<'static> {
-    include_image!("icons/tanya.png")
-}
-
 /// Tempel huruf dari atlas (sel sama lebar), rata tengah, turun `dy`. `step` = jarak antar huruf.
 fn text(px: &mut [u8], s: &str, atlas: &Image, step: usize, dy: usize) {
     let cell = atlas.width() as usize / 12;
